@@ -1,0 +1,110 @@
+{
+  "name": "Order triage",
+  "id": "wf-0001",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "n2",
+      "name": "Is large order",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0],
+      "parameters": { "conditions": { "combinator": "and" } }
+    },
+    {
+      "id": "n3",
+      "name": "Notify sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [440, -100],
+      "parameters": { "text": "={{ $json.total }}" },
+      "credentials": {
+        "slackOAuth2Api": { "id": "18", "name": "Sales workspace (OAuth)" },
+        "slackApi": { "id": "17", "name": "Sales workspace" }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "n4",
+      "name": "Hold",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [440, 100.5],
+      "parameters": { "amount": 5, "unit": "minutes" },
+      "disabled": true,
+      "notes": "Review window"
+    },
+    {
+      "id": "n5",
+      "name": "Join",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [660, 0],
+      "parameters": {}
+    },
+    {
+      "id": "n6",
+      "name": "Summarize",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [880, 0],
+      "parameters": {},
+      "continueOnFail": true
+    },
+    {
+      "id": "n7",
+      "name": "Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [880, 200],
+      "parameters": {},
+      "credentials": { "anthropicApi": { "id": "4", "name": "Team key" } }
+    },
+    {
+      "id": "n8",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -200],
+      "parameters": { "content": "Triage flow" }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [[{ "node": "Is large order", "type": "main", "index": 0 }]]
+    },
+    "Is large order": {
+      "main": [
+        [{ "node": "Notify sales", "type": "main", "index": 0 }],
+        [{ "node": "Hold", "type": "main", "index": 0 }]
+      ]
+    },
+    "Notify sales": {
+      "main": [null, [{ "node": "Join", "type": "main", "index": 0 }]]
+    },
+    "Hold": {
+      "main": [[{ "node": "Join", "type": "main", "index": 1 }]]
+    },
+    "Join": {
+      "main": [[{ "node": "Summarize", "type": "main", "index": 0 }]]
+    },
+    "Model": {
+      "ai_languageModel": [
+        [{ "node": "Summarize", "type": "ai_languageModel", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "staticData": null,
+  "tags": [],
+  "meta": { "instanceId": "synthetic" }
+}

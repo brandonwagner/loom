@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"nodes\": [{\"name\": \"A\", \"type\": \"0\"}], \"connections\": {\"A\": {\"\": [[{\"node\": \"A\", \"type\": \"0\", \"index\":10}]]}}}")
